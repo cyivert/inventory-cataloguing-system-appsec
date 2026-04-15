@@ -1,0 +1,128 @@
+@*
+    FILE : AuditLogs.cshtml (Admin)
+    PROJECT : Secure Client–Server Application
+    PROGRAMMER : Cy Iver Torrefranca
+    DESCRIPTION :
+    Filterable audit log browser. Shows up to 200 most recent audit events matching the applied filters.
+    Demonstrates OWASP A09 (Security Logging & Monitoring) — surfacing audit events to administrators.
+*@
+@model inventory_cataloguing_system.Models.ViewModels.AdminAuditLogViewModel
+@{
+    ViewData["Title"] = "Audit Logs";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Audit Logs</h2>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Back to Dashboard</a>
+</div>
+
+@* ── Filter form ───────────────────────────────────────────────────────── *@
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" asp-action="AuditLogs" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small">Table</label>
+                <select name="filterTable" class="form-select form-select-sm">
+                    <option value="">All Tables</option>
+                    @foreach (var t in Model.AvailableTables)
+                    {
+                        <option value="@t" selected="@(Model.FilterTable == t)">@t</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small">Action</label>
+                <select name="filterAction" class="form-select form-select-sm">
+                    <option value="">All Actions</option>
+                    @foreach (var a in Model.AvailableActions)
+                    {
+                        <option value="@a" selected="@(Model.FilterAction == a)">@a</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small">User ID</label>
+                <input type="number" name="filterUserId" class="form-control form-control-sm"
+                       value="@Model.FilterUserId" placeholder="Any" min="1" />
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-primary btn-sm w-100">Apply Filter</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<p class="text-muted small">Showing @Model.AuditLogs.Count result(s) — max 200 per query.</p>
+
+@if (!Model.AuditLogs.Any())
+{
+    <div class="alert alert-info">No audit events match the selected filters.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-sm table-hover">
+            <thead class="table-dark">
+                <tr>
+                    <th>ID</th>
+                    <th>When (UTC)</th>
+                    <th>User</th>
+                    <th>Table</th>
+                    <th>Record ID</th>
+                    <th>Action</th>
+                    <th>IP Address</th>
+                    <th>Changed Data</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var log in Model.AuditLogs)
+                {
+                    <tr>
+                        <td class="text-muted small">@log.AuditId</td>
+                        <td class="text-nowrap small">@log.OccurredAt.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                        <td class="small">
+                            @if (log.User != null)
+                            {
+                                <span title="@log.User.Email">@log.User.FirstName @log.User.LastName</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">UserId:@log.UserId</span>
+                            }
+                        </td>
+                        <td><span class="badge bg-secondary">@log.TableName</span></td>
+                        <td>@log.RecordId</td>
+                        <td>
+                            @{
+                                string badgeClass = log.Action switch
+                                {
+                                    "CREATE" => "bg-success",
+                                    "UPDATE" => "bg-primary",
+                                    "DELETE" => "bg-danger",
+                                    "LOCK" => "bg-warning text-dark",
+                                    "UNLOCK" => "bg-info text-dark",
+                                    _ => "bg-secondary"
+                                };
+                            }
+                            <span class="badge @badgeClass">@log.Action</span>
+                        </td>
+                        <td class="small text-muted">@(log.IpAddress ?? "–")</td>
+                        <td>
+                            @if (!string.IsNullOrWhiteSpace(log.ChangedData))
+                            {
+                                <details>
+                                    <summary class="small text-muted" style="cursor:pointer">View</summary>
+                                    <pre class="small mt-1 bg-light p-2 rounded" style="max-width:300px;overflow:auto;white-space:pre-wrap">@log.ChangedData</pre>
+                                </details>
+                            }
+                            else
+                            {
+                                <span class="text-muted">–</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

@@ -1,0 +1,86 @@
+@*
+    FILE : Index.cshtml (Room)
+    PROJECT : Secure Client–Server Application
+    PROGRAMMER : Cy Iver Torrefranca
+    DESCRIPTION :
+    Lists all non-deleted rooms for a given residence owned by the authenticated user.
+    Provides links to add a new room, edit an existing room, or remove a room.
+*@
+@model List<Room>
+@{
+    ViewData["Title"] = "Rooms";
+    int residenceId = ViewBag.ResidenceId ?? 0;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item">
+            <a asp-controller="Residence" asp-action="Index">My Residences</a>
+        </li>
+        <li class="breadcrumb-item">
+            <a asp-controller="Residence" asp-action="Details" asp-route-id="@residenceId">Residence</a>
+        </li>
+        <li class="breadcrumb-item active">Rooms</li>
+    </ol>
+</nav>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Rooms</h2>
+    <a asp-controller="Room" asp-action="Create"
+       asp-route-residenceId="@residenceId"
+       class="btn btn-primary btn-sm">+ Add Room</a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-secondary">
+        No rooms yet. <a asp-controller="Room" asp-action="Create" asp-route-residenceId="@residenceId">Add a room</a> to start cataloguing items.
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Room Name</th>
+                    <th>Floor Level</th>
+                    <th>Notes</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (Room room in Model)
+                {
+                    <tr>
+                        <td>@room.RoomName</td>
+                        <td>
+                            @if (room.FloorLevel.HasValue)
+                            {
+                                @(room.FloorLevel == 0 ? "Basement" : "Floor " + room.FloorLevel.ToString())
+                            }
+                            else
+                            {
+                                <span class="text-muted">—</span>
+                            }
+                        </td>
+                        <td>@(room.Notes ?? "—")</td>
+                        <td class="text-end">
+                            <a asp-controller="Room" asp-action="Edit"
+                               asp-route-id="@room.RoomId"
+                               class="btn btn-sm btn-outline-primary me-1">Edit</a>
+                            <form asp-controller="Room" asp-action="Delete"
+                                  method="post" class="d-inline"
+                                  onsubmit="return confirm('Remove this room and all its items?');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@room.RoomId" />
+                                <input type="hidden" name="residenceId" value="@residenceId" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

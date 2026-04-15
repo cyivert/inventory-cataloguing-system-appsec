@@ -1,0 +1,215 @@
+﻿@*
+    FILE : Details.cshtml (Residence)
+    PROJECT : Secure Client–Server Application
+    PROGRAMMER : Cy Iver Torrefranca
+    DESCRIPTION :
+    Summary dashboard Display:
+                   - Address, type, year built, square footage
+                   - Summary bar: room count, total item count, total estimated value
+                   - All non-deleted rooms, each listing their non-deleted items
+                   - Inline Add/Edit/Remove actions for rooms and items
+*@
+@model inventory_cataloguing_system.Models.ViewModels.ResidenceSummaryViewModel
+@{
+    ViewData["Title"] = Model.Residence.AddressLine1;
+}
+
+@* BREADCRUMB *@
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item">
+            <a asp-controller="Residence" asp-action="Index">My Residences</a>
+        </li>
+        <li class="breadcrumb-item active">@Model.Residence.AddressLine1</li>
+    </ol>
+</nav>
+
+@* HEADER *@
+<div class="d-flex justify-content-between align-items-start mb-3">
+    <div>
+        <h2 class="mb-1">@Model.Residence.AddressLine1</h2>
+        <p class="text-muted mb-0">
+            @Model.Residence.City, @Model.Residence.Province &nbsp;@Model.Residence.PostalCode
+            &nbsp;·&nbsp; @Model.Residence.Country
+            @if (!string.IsNullOrEmpty(Model.Residence.ResidenceType))
+            {
+                <span class="badge bg-secondary ms-1">@Model.Residence.ResidenceType</span>
+            }
+        </p>
+        @if (Model.Residence.YearBuilt.HasValue || Model.Residence.SquareFootage.HasValue)
+        {
+            <p class="text-muted small mt-1">
+                @if (Model.Residence.YearBuilt.HasValue)
+                {
+                    <span>Built: @Model.Residence.YearBuilt &nbsp;</span>
+                }
+                @if (Model.Residence.SquareFootage.HasValue)
+                {
+                    <span>@Model.Residence.SquareFootage ft²</span>
+                }
+            </p>
+        }
+    </div>
+    <div>
+        <a asp-controller="Residence" asp-action="Edit"
+           asp-route-id="@Model.Residence.ResidenceId"
+           class="btn btn-sm btn-outline-primary me-1">Edit Residence</a>
+        <form asp-controller="Residence" asp-action="Delete"
+              asp-route-id="@Model.Residence.ResidenceId"
+              method="post" class="d-inline"
+              onsubmit="return confirm('Remove this residence and ALL its rooms and items?');">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+        </form>
+    </div>
+</div>
+
+@* SUMMARY *@
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title">@Model.RoomCount</h5>
+                <p class="card-text text-muted small">Rooms</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title">@Model.TotalItemCount</h5>
+                <p class="card-text text-muted small">Items</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title">$@Model.TotalEstimatedValue.ToString("N2")</h5>
+                <p class="card-text text-muted small">Total Estimated Value</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* ADD ROOM BUTTON *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4>Rooms</h4>
+    <a asp-controller="Room" asp-action="Create"
+       asp-route-residenceId="@Model.Residence.ResidenceId"
+       class="btn btn-primary btn-sm">+ Add Room</a>
+</div>
+
+@* ROOM LIST *@
+@if (!Model.Rooms.Any())
+{
+    <p class="text-muted">No rooms yet. Add a room to start cataloguing items.</p>
+}
+else
+{
+    foreach (Room room in Model.Rooms)
+    {
+        <div class="card mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <strong>
+                    @room.RoomName
+                    @if (room.FloorLevel.HasValue)
+                    {
+                        <span class="text-muted small ms-1">
+                            (Floor @(room.FloorLevel == 0 ? "B" : room.FloorLevel.ToString()))
+                        </span>
+                    }
+                </strong>
+                <div>
+                    <a asp-controller="Item" asp-action="Create"
+                       asp-route-roomId="@room.RoomId"
+                       asp-route-residenceId="@Model.Residence.ResidenceId"
+                       class="btn btn-sm btn-outline-primary me-1">+ Add Item</a>
+                    <a asp-controller="Room" asp-action="Edit"
+                       asp-route-id="@room.RoomId"
+                       class="btn btn-sm btn-outline-secondary me-1">Edit</a>
+                    <form asp-controller="Room" asp-action="Delete"
+                          method="post" class="d-inline"
+                          onsubmit="return confirm('Remove this room and all its items?');">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@room.RoomId" />
+                        <input type="hidden" name="residenceId" value="@Model.Residence.ResidenceId" />
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                    </form>
+                </div>
+            </div>
+
+            @if (!room.Items.Any())
+            {
+                <div class="card-body">
+                    <p class="text-muted small mb-0">No items in this room.</p>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Item</th>
+                                <th>Brand</th>
+                                <th>Category</th>
+                                <th>Condition</th>
+                                <th class="text-end">Est. Value</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (Item item in room.Items)
+                            {
+                                <tr>
+                                    <td>@item.ItemName</td>
+                                    <td>@(item.Brand ?? "—")</td>
+                                    <td>@(item.Category?.Name ?? "—")</td>
+                                    <td>
+                                        <span class="badge bg-secondary">@item.Condition</span>
+                                    </td>
+                                    <td class="text-end">
+                                        @(item.EstimatedValue.HasValue
+                                                                ? "$" + item.EstimatedValue.Value.ToString("N2")
+                                                                : "—")
+                    </td>
+                    <td class="text-end">
+                        @if (!string.IsNullOrWhiteSpace(item.ReceiptImagePath))
+                        {
+                            <a href="@item.ReceiptImagePath" target="_blank" rel="noopener noreferrer"
+                               class="btn btn-sm btn-outline-info me-1" title="View receipt">
+                                📎
+                            </a>
+                        }
+                        <a asp-controller="Item" asp-action="UploadReceipt"
+                           asp-route-id="@item.ItemId"
+                           asp-route-residenceId="@Model.Residence.ResidenceId"
+                           class="btn btn-sm btn-outline-secondary me-1" title="Upload receipt">
+                            Upload
+                        </a>
+                        <a asp-controller="Item" asp-action="Edit"
+                           asp-route-id="@item.ItemId"
+                           class="btn btn-sm btn-outline-secondary me-1">Edit</a>
+                        <form asp-controller="Item" asp-action="Delete"
+                              method="post" class="d-inline"
+                              onsubmit="return confirm('Remove this item?');">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@item.ItemId" />
+                            <input type="hidden" name="residenceId"
+                                   value="@Model.Residence.ResidenceId" />
+                            <button type="submit"
+                                    class="btn btn-sm btn-outline-danger">
+                                Remove
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                                }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    }
+}

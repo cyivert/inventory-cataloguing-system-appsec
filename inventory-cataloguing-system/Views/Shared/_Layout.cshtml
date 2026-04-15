@@ -1,0 +1,197 @@
+﻿@*
+    FILE : _Layout.cshtml
+    PROJECT : Secure Client–Server Application
+    PROGRAMMER : Cy Iver Torrefranca
+    DESCRIPTION :
+    Main layout file defining the overall HTML structure, navigation bar, and footer for the application.
+*@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] – Inventory Catalogue</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-light bg-light border-bottom">
+        <div class="container">
+            <a class="navbar-brand" asp-controller="Home" asp-action="Index">
+                Inventory Catalogue
+            </a>
+            <button class="navbar-toggler" type="button"
+                    data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    @if (User.Identity != null && User.Identity.IsAuthenticated)
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link"
+                               asp-controller="Residence" asp-action="Index">My Residences</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link"
+                               asp-controller="Item" asp-action="Search">Search Items</a>
+                        </li>
+                        @if (User.IsInRole(inventory_cataloguing_system.Constants.AppConstants.ROLE_ADMIN))
+                        {
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle text-danger fw-semibold" href="#"
+                                   id="adminMenu" role="button" data-bs-toggle="dropdown">
+                                    Admin
+                                </a>
+                                <ul class="dropdown-menu" aria-labelledby="adminMenu">
+                                    <li>
+                                        <a class="dropdown-item" asp-controller="Admin" asp-action="Index">
+                                            Dashboard
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item" asp-controller="Admin" asp-action="Users">
+                                            Manage Users
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item" asp-controller="Admin" asp-action="AuditLogs">
+                                            Audit Logs
+                                        </a>
+                                    </li>
+                                </ul>
+                            </li>
+                        }
+                    }
+                </ul>
+                <ul class="navbar-nav">
+                    @if (User.Identity != null && User.Identity.IsAuthenticated)
+                    {
+                        string? avatarPath = User.FindFirst(inventory_cataloguing_system.Constants.AppConstants.CLAIM_PROFILE_PIC)?.Value;
+                        string fullName = User.FindFirst(inventory_cataloguing_system.Constants.AppConstants.CLAIM_FULL_NAME)?.Value ?? "";
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle d-flex align-items-center gap-2"
+                               href="#" id="userMenu" role="button" data-bs-toggle="dropdown">
+                                @if (!string.IsNullOrWhiteSpace(avatarPath))
+                                {
+                                    <img src="@avatarPath" alt="avatar"
+                                         class="rounded-circle"
+                                         style="width:28px;height:28px;object-fit:cover;" />
+                                }
+                                else
+                                {
+                                    <span class="rounded-circle bg-secondary d-inline-flex align-items-center justify-content-center text-white"
+                                          style="width:28px;height:28px;font-size:14px;">
+                                        @(fullName.Length > 0 ? fullName[0].ToString().ToUpper() : "?")
+                                    </span>
+                                }
+                                @fullName
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userMenu">
+                                <li>
+                                    <a class="dropdown-item" asp-controller="Account" asp-action="Profile">
+                                        My Profile
+                                    </a>
+                                </li>
+                                <li><hr class="dropdown-divider" /></li>
+                                <li>
+                                    <form asp-controller="Account" asp-action="Logout" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="dropdown-item text-danger">
+                                            Log Out
+                                        </button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </li>
+                    }
+                    else
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Account" asp-action="Login">Login</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Account" asp-action="Register">Register</a>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container mt-4">
+        @* Display success or error messages set via TempData *@
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                @TempData["SuccessMessage"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                @TempData["ErrorMessage"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+
+        @RenderBody()
+    </main>
+
+    <footer class="text-center text-muted py-4 mt-5 border-top">
+        <div class="container">
+            A04 - MVC (Inventory Cataloguing System)
+        </div>
+    </footer>
+
+    @*  Session idle-timeout modal (authenticated pages only):
+         Shown after 15 minutes of inactivity. If the user does not click
+         "Stay signed in" within 60 seconds, site.js submits the hidden logout
+         form below, invalidating the session and redirecting to Login.
+    *@
+    @if (User.Identity != null && User.Identity.IsAuthenticated)
+    {
+        <div class="modal fade" id="sessionTimeoutModal" tabindex="-1"
+             aria-labelledby="sessionTimeoutLabel" aria-modal="true" role="dialog">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header border-0 pb-0">
+                        <h5 class="modal-title text-warning" id="sessionTimeoutLabel">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"
+                                 fill="currentColor" class="bi bi-clock me-2 mb-1"
+                                 viewBox="0 0 16 16">
+                                <path d="M8 3.5a.5.5 0 0 0-1 0V9a.5.5 0 0 0 .252.434l3.5 2a.5.5 0 0 0 .496-.868L8 8.71z"/>
+                                <path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16m7-8A7 7 0 1 1 1 8a7 7 0 0 1 14 0"/>
+                            </svg>
+                            Session Expiring
+                        </h5>
+                    </div>
+                    <div class="modal-body text-center py-4">
+                        <p class="mb-1">You have been inactive for 15 minutes.</p>
+                        <p class="mb-3">
+                            Signing out in
+                            <strong class="text-danger fs-5" id="sessionCountdown">60</strong>
+                            second(s).
+                        </p>
+                        <button type="button" class="btn btn-primary px-4"
+                                onclick="window.sessionTimeout.stayActive()">
+                            Stay signed in
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @* Hidden logout form — submitted by site.js when countdown reaches 0.
+           Uses a POST + AntiForgeryToken so the logout is CSRF-safe. *@
+        <form id="sessionTimeoutLogoutForm" method="post"
+              asp-controller="Account" asp-action="Logout">
+            @Html.AntiForgeryToken()
+        </form>
+    }
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

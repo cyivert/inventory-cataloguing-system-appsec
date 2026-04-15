@@ -1,0 +1,121 @@
+@*
+    FILE : Users.cshtml (Admin)
+    PROJECT : Secure Client–Server Application
+    PROGRAMMER : Cy Iver Torrefranca
+    DESCRIPTION :
+    Admin user management page. Lists all registered users with their role, lock status, and
+    failed-attempt counter. Provides controls to lock/unlock accounts and change roles.
+*@
+@model inventory_cataloguing_system.Models.ViewModels.AdminUserListViewModel
+@using inventory_cataloguing_system.Constants
+@{
+    ViewData["Title"] = "User Management";
+    int currentUserId = int.Parse(User.FindFirst(AppConstants.CLAIM_USER_ID)?.Value ?? "0");
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>User Management</h2>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Back to Dashboard</a>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead class="table-dark">
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Failed Attempts</th>
+                <th>Lockout Until</th>
+                <th>Joined</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var user in Model.Users)
+            {
+                bool isCurrentAdmin = user.UserId == currentUserId;
+                <tr class="@(user.IsLocked ? "table-warning" : "")">
+                    <td>@user.UserId</td>
+                    <td>@user.FirstName @user.LastName</td>
+                    <td>@user.Email</td>
+                    <td>
+                        @if (user.Role == AppConstants.ROLE_ADMIN)
+                        {
+                            <span class="badge bg-danger">Admin</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">User</span>
+                        }
+                    </td>
+                    <td>
+                        @if (user.IsLocked)
+                        {
+                            <span class="badge bg-warning text-dark">Locked</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-success">Active</span>
+                        }
+                    </td>
+                    <td>@user.FailedLoginAttempts / @AppConstants.MAX_FAILED_LOGIN_ATTEMPTS</td>
+                    <td class="small text-muted">
+                        @(user.LockoutEnd.HasValue ? user.LockoutEnd.Value.ToString("yyyy-MM-dd HH:mm UTC") : "–")
+                    </td>
+                    <td class="small text-muted">@user.CreatedAt.ToString("yyyy-MM-dd")</td>
+                    <td>
+                        <div class="d-flex gap-1 flex-wrap">
+                            @* Lock / Unlock *@
+                            @if (!isCurrentAdmin)
+                            {
+                                if (user.IsLocked)
+                                {
+                                    <form asp-action="UnlockUser" asp-route-id="@user.UserId" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-success">Unlock</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <form asp-action="LockUser" asp-route-id="@user.UserId" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-warning"
+                                                onclick="return confirm('Lock this account?')">Lock</button>
+                                    </form>
+                                }
+                            }
+
+                            @* Role toggle *@
+                            @if (!isCurrentAdmin)
+                            {
+                                <form asp-action="SetRole" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@user.UserId" />
+                                    @if (user.Role == AppConstants.ROLE_USER)
+                                    {
+                                        <input type="hidden" name="role" value="@AppConstants.ROLE_ADMIN" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger"
+                                                onclick="return confirm('Promote this user to Admin?')">Promote</button>
+                                    }
+                                    else
+                                    {
+                                        <input type="hidden" name="role" value="@AppConstants.ROLE_USER" />
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary"
+                                                onclick="return confirm('Demote this admin to User?')">Demote</button>
+                                    }
+                                </form>
+                            }
+                            else
+                            {
+                                <span class="text-muted small">(you)</span>
+                            }
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

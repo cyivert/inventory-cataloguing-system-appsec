@@ -1,0 +1,28 @@
+﻿@*
+    FILE : _Error.cshtml
+    PROJECT : Secure Client–Server Application
+    PROGRAMMER : Cy Iver Torrefranca
+    DESCRIPTION :
+    Error page displayed when an unhandled exception occurs in the application. Shows a user-friendly message and optionally the request ID for debugging purposes. Provides a link to return to the home page.
+*@
+
+@model inventory_cataloguing_system.Models.ErrorViewModel
+@{
+    ViewData["Title"] = "Error";
+}
+
+<div class="row justify-content-center mt-5">
+    <div class="col-md-6 text-center">
+        <h2 class="text-danger">Something went wrong</h2>
+        <p class="text-muted">An unexpected error occurred. Please try again.</p>
+        @if (Model.ShowRequestId)
+        {
+            <p class="small text-muted">
+                Request ID: <code>@Model.RequestId</code>
+            </p>
+        }
+        <a asp-controller="Home" asp-action="Index" class="btn btn-secondary mt-3">
+            Return Home
+        </a>
+    </div>
+</div>

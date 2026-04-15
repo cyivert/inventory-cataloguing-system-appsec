@@ -1,0 +1,85 @@
+@*
+    FILE : Index.cshtml (Residence)
+    PROJECT : Secure Client–Server Application
+    PROGRAMMER : Cy Iver Torrefranca
+    DESCRIPTION :
+    Residence index page showing all residences owned by the user. Each row displays the address, type,
+    room count, total item count, and total estimated value as required. Users can view details, edit,
+    or remove each residence from this page.
+*@
+@model List<ResidenceSummaryViewModel>
+@{
+    ViewData["Title"] = "My Residences";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>My Residences</h2>
+    <a asp-controller="Residence" asp-action="Create" class="btn btn-primary">
+        + Add Residence
+    </a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-secondary">
+        You have no residences yet.
+        <a asp-controller="Residence" asp-action="Create">Add your first one.</a>
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Address</th>
+                    <th>Type</th>
+                    <th>City</th>
+                    <th>Province</th>
+                    <th class="text-center">Rooms</th>
+                    <th class="text-center">Items</th>
+                    <th class="text-end">Est. Value</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (ResidenceSummaryViewModel summary in Model)
+                {
+                    <tr>
+                        <td>
+                            <a asp-controller="Residence" asp-action="Details"
+                               asp-route-id="@summary.Residence.ResidenceId">
+                                @summary.Residence.AddressLine1
+                                @if (!string.IsNullOrEmpty(summary.Residence.AddressLine2))
+                                {
+                                    <span class="text-muted">, @summary.Residence.AddressLine2</span>
+                                }
+                            </a>
+                        </td>
+                        <td>@(summary.Residence.ResidenceType ?? "—")</td>
+                        <td>@summary.Residence.City</td>
+                        <td>@summary.Residence.Province</td>
+                        <td class="text-center">@summary.RoomCount</td>
+                        <td class="text-center">@summary.TotalItemCount</td>
+                        <td class="text-end">$@summary.TotalEstimatedValue.ToString("N2")</td>
+                        <td class="text-end">
+                            <a asp-controller="Residence" asp-action="Details"
+                               asp-route-id="@summary.Residence.ResidenceId"
+                               class="btn btn-sm btn-outline-secondary me-1">View</a>
+                            <a asp-controller="Residence" asp-action="Edit"
+                               asp-route-id="@summary.Residence.ResidenceId"
+                               class="btn btn-sm btn-outline-primary me-1">Edit</a>
+                            <form asp-controller="Residence" asp-action="Delete"
+                                  asp-route-id="@summary.Residence.ResidenceId"
+                                  method="post" class="d-inline"
+                                  onsubmit="return confirm('Remove this residence and all its rooms and items?');">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

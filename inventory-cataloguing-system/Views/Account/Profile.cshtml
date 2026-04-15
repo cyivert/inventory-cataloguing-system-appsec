@@ -1,0 +1,88 @@
+@*
+    FILE : Profile.cshtml (Account)
+    PROJECT : Secure Client–Server Application
+    PROGRAMMER : Cy Iver Torrefranca
+    DESCRIPTION :
+    Profile page. Displays the user's current profile picture (or a placeholder)
+    and provides an upload form to replace it.
+    Security controls shown to user: allowed types, size limit (OWASP A03 / A05).
+*@
+@{
+    ViewData["Title"] = "My Profile";
+    string? currentPicture = ViewBag.CurrentPicture as string;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item">
+            <a asp-controller="Residence" asp-action="Index">My Residences</a>
+        </li>
+        <li class="breadcrumb-item active">My Profile</li>
+    </ol>
+</nav>
+
+<h2 class="mb-4">My Profile</h2>
+
+<div class="row g-4">
+
+    @* ── Current avatar ──────────────────────────────────────────────────── *@
+    <div class="col-md-4 text-center">
+        @if (!string.IsNullOrWhiteSpace(currentPicture))
+        {
+            <img src="@currentPicture"
+                 alt="Profile picture"
+                 class="rounded-circle img-thumbnail shadow"
+                 style="width:180px;height:180px;object-fit:cover;" />
+        }
+        else
+        {
+            @* SVG placeholder — no external resource needed *@
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 width="180" height="180" viewBox="0 0 180 180"
+                 class="rounded-circle img-thumbnail shadow text-secondary">
+                <rect width="180" height="180" fill="#e9ecef" rx="90" />
+                <text x="50%" y="54%" dominant-baseline="middle"
+                      text-anchor="middle" font-size="72" fill="#adb5bd">&#128100;</text>
+            </svg>
+        }
+        <p class="text-muted small mt-2">
+            @User.FindFirst(inventory_cataloguing_system.Constants.AppConstants.CLAIM_FULL_NAME)?.Value
+        </p>
+    </div>
+
+    @* ── Upload form ─────────────────────────────────────────────────────── *@
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <strong>Change Profile Picture</strong>
+            </div>
+            <div class="card-body">
+                <form asp-action="UploadProfilePicture" method="post" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+
+                    <div class="mb-3">
+                        <label for="file" class="form-label">Select Image</label>
+                        <input type="file" id="file" name="file" class="form-control"
+                               accept=".jpg,.jpeg,.png,.gif,.webp" required />
+                        <div class="form-text">
+                            Allowed types: @ViewBag.AllowedExtensions<br />
+                            Maximum size: @ViewBag.MaxUploadMb MB
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">Upload</button>
+                </form>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(currentPicture))
+        {
+            <p class="text-muted small mt-2">Uploading replaces the current picture. Old file is deleted from the server.</p>
+        }
+
+        <div class="alert alert-secondary mt-3 small">
+            <strong>Security note:</strong> Uploaded files are validated by extension and content type.
+            Files are stored with randomised names and served as static content only — they cannot be executed.
+        </div>
+    </div>
+</div>

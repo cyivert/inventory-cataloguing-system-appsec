@@ -1,0 +1,88 @@
+@*
+    FILE : Index.cshtml (Item)
+    PROJECT : Secure Client–Server Application
+    PROGRAMMER : Cy Iver Torrefranca
+    DESCRIPTION :
+    Lists all non-deleted items for a given room owned by the authenticated user.
+    Displays item name, brand, category, condition, and estimated value.
+    Provides links to add a new item, edit an existing item, or remove an item.
+*@
+@model List<Item>
+@{
+    ViewData["Title"] = "Items";
+    int roomId = ViewBag.RoomId ?? 0;
+    int residenceId = ViewBag.ResidenceId ?? 0;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item">
+            <a asp-controller="Residence" asp-action="Index">My Residences</a>
+        </li>
+        <li class="breadcrumb-item">
+            <a asp-controller="Residence" asp-action="Details" asp-route-id="@residenceId">Residence</a>
+        </li>
+        <li class="breadcrumb-item active">Items</li>
+    </ol>
+</nav>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Items</h2>
+    <a asp-controller="Item" asp-action="Create"
+       asp-route-roomId="@roomId"
+       asp-route-residenceId="@residenceId"
+       class="btn btn-primary btn-sm">+ Add Item</a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-secondary">
+        No items in this room yet. <a asp-controller="Item" asp-action="Create" asp-route-roomId="@roomId" asp-route-residenceId="@residenceId">Add an item</a> to start cataloguing.
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Item</th>
+                    <th>Brand</th>
+                    <th>Category</th>
+                    <th>Condition</th>
+                    <th class="text-end">Est. Value</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (Item item in Model)
+                {
+                    <tr>
+                        <td>@item.ItemName</td>
+                        <td>@(item.Brand ?? "—")</td>
+                        <td>@(item.Category?.Name ?? "—")</td>
+                        <td><span class="badge bg-secondary">@item.Condition</span></td>
+                        <td class="text-end">
+                            @(item.EstimatedValue.HasValue
+                                ? "$" + item.EstimatedValue.Value.ToString("N2")
+                                : "—")
+                        </td>
+                        <td class="text-end">
+                            <a asp-controller="Item" asp-action="Edit"
+                               asp-route-id="@item.ItemId"
+                               class="btn btn-sm btn-outline-primary me-1">Edit</a>
+                            <form asp-controller="Item" asp-action="Delete"
+                                  method="post" class="d-inline"
+                                  onsubmit="return confirm('Remove this item?');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@item.ItemId" />
+                                <input type="hidden" name="residenceId" value="@residenceId" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

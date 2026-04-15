@@ -1,0 +1,26 @@
+﻿@*
+    FILE : _Index.cshtml
+    PROJECT : Secure Client–Server Application
+    PROGRAMMER : Cy Iver Torrefranca
+    DESCRIPTION :
+    Index page that welcomes users to the Inventory Cataloguing System. Provides a brief description of the application's purpose and offers buttons to register or log in.
+*@
+@{
+    ViewData["Title"] = "Welcome";
+}
+
+<div class="row justify-content-center mt-5">
+    <div class="col-md-7 text-center">
+        <h1 class="mb-3">Inventory Cataloguing System</h1>
+        <p class="text-muted mb-4">
+            Document the items in your home for insurance purposes.
+            Keep track of what you own, what it's worth, and where it is.
+        </p>
+        <a asp-controller="Account" asp-action="Register" class="btn btn-primary me-2">
+            Create Account
+        </a>
+        <a asp-controller="Account" asp-action="Login" class="btn btn-outline-primary">
+            Log In
+        </a>
+    </div>
+</div>

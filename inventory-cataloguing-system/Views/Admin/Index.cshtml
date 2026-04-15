@@ -1,0 +1,112 @@
+@*
+    FILE : Index.cshtml (Admin)
+    PROJECT : Secure Client–Server Application
+    PROGRAMMER : Cy Iver Torrefranca
+    DESCRIPTION :
+    Admin dashboard displaying system-wide statistics and the 20 most recent audit events.
+    Restricted to Admin role — enforced at controller level.
+*@
+@model inventory_cataloguing_system.Models.ViewModels.AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Admin Dashboard";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Admin Dashboard</h2>
+    <span class="badge bg-danger">Admin</span>
+</div>
+
+@* ── System-wide statistics ────────────────────────────────────────────── *@
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card border-primary">
+            <div class="card-body text-center">
+                <h4 class="card-title text-primary">@Model.TotalUsers</h4>
+                <p class="card-text text-muted mb-0">Total Users</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-success">
+            <div class="card-body text-center">
+                <h4 class="card-title text-success">@Model.TotalResidences</h4>
+                <p class="card-text text-muted mb-0">Active Residences</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-info">
+            <div class="card-body text-center">
+                <h4 class="card-title text-info">@Model.TotalItems</h4>
+                <p class="card-text text-muted mb-0">Active Items</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card @(Model.LockedUserCount > 0 ? "border-warning" : "border-secondary")">
+            <div class="card-body text-center">
+                <h4 class="card-title @(Model.LockedUserCount > 0 ? "text-warning" : "text-secondary")">
+                    @Model.LockedUserCount
+                </h4>
+                <p class="card-text text-muted mb-0">Locked Accounts</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* ── Quick links ───────────────────────────────────────────────────────── *@
+<div class="mb-4">
+    <a asp-action="Users" class="btn btn-outline-primary me-2">Manage Users</a>
+    <a asp-action="AuditLogs" class="btn btn-outline-secondary">View All Audit Logs</a>
+</div>
+
+@* ── Recent audit events ───────────────────────────────────────────────── *@
+<h5 class="mb-3">Recent Audit Events (last 20)</h5>
+
+@if (!Model.RecentAuditLogs.Any())
+{
+    <p class="text-muted">No audit events recorded yet.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-sm table-hover">
+            <thead class="table-dark">
+                <tr>
+                    <th>When (UTC)</th>
+                    <th>User</th>
+                    <th>Table</th>
+                    <th>Record</th>
+                    <th>Action</th>
+                    <th>IP</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var log in Model.RecentAuditLogs)
+                {
+                    <tr>
+                        <td class="text-nowrap small">@log.OccurredAt.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                        <td class="small">@(log.User != null ? log.User.Email : $"UserId:{log.UserId}")</td>
+                        <td><span class="badge bg-secondary">@log.TableName</span></td>
+                        <td>@log.RecordId</td>
+                        <td>
+                            @{
+                                string badgeClass = log.Action switch
+                                {
+                                    "CREATE" => "bg-success",
+                                    "UPDATE" => "bg-primary",
+                                    "DELETE" => "bg-danger",
+                                    "LOCK" => "bg-warning text-dark",
+                                    "UNLOCK" => "bg-info text-dark",
+                                    _ => "bg-secondary"
+                                };
+                            }
+                            <span class="badge @badgeClass">@log.Action</span>
+                        </td>
+                        <td class="small text-muted">@(log.IpAddress ?? "–")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
